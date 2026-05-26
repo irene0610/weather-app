@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>날씨</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --glass: rgba(255, 255, 255, 0.12);
+      --glass-border: rgba(255, 255, 255, 0.2);
+      --text: #fff;
+      --text-muted: rgba(255, 255, 255, 0.75);
+      --shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: Outfit, system-ui, sans-serif;
+      color: var(--text);
+      background: linear-gradient(160deg, #1a6fb5 0%, #4a90c8 40%, #87ceeb 100%);
+      transition: background 0.8s ease;
+    }
+
+    body.theme-night {
+      background: linear-gradient(160deg, #0f172a 0%, #1e293b 50%, #334155 100%);
+    }
+
+    body.theme-cloudy {
+      background: linear-gradient(160deg, #4b5563 0%, #6b7280 50%, #9ca3af 100%);
+    }
+
+    body.theme-rain {
+      background: linear-gradient(160deg, #1e3a5f 0%, #2d4a6f 50%, #4a6fa5 100%);
+    }
+
+    body.theme-snow {
+      background: linear-gradient(160deg, #94a3b8 0%, #cbd5e1 50%, #e2e8f0 100%);
+      color: #1e293b;
+      --text: #1e293b;
+      --text-muted: rgba(30, 41, 59, 0.7);
+      --glass: rgba(255, 255, 255, 0.5);
+      --glass-border: rgba(255, 255, 255, 0.7);
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 24px 20px 40px;
+      min-height: 100vh;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    .search-form {
+      flex: 1;
+      display: flex;
+      gap: 8px;
+    }
+
+    .search-input {
+      flex: 1;
+      height: 44px;
+      padding: 0 16px;
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      color: inherit;
+      font: inherit;
+      font-size: 15px;
+      outline: none;
+    }
+
+    .search-input::placeholder { color: var(--text-muted); }
+
+    .search-input:focus {
+      border-color: rgba(255, 255, 255, 0.5);
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 44px;
+      min-width: 44px;
+      padding: 0 14px;
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      color: inherit;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.15s;
+    }
+
+    .btn:hover { background: rgba(255, 255, 255, 0.2); }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-icon { padding: 0; }
+
+    .btn-icon svg { display: block; }
+
+    .current-card {
+      text-align: center;
+      padding: 32px 20px;
+      border-radius: 24px;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(16px);
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    .location {
+      font-size: 22px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .date-line {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+
+    .weather-icon {
+      width: 120px;
+      height: 120px;
+      margin: 0 auto 8px;
+      filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.15));
+    }
+
+    .temp-main {
+      font-size: 72px;
+      font-weight: 300;
+      line-height: 1;
+      letter-spacing: -2px;
+    }
+
+    .temp-main .unit {
+      font-size: 32px;
+      font-weight: 400;
+      vertical-align: super;
+    }
+
+    .description {
+      font-size: 18px;
+      font-weight: 500;
+      margin-top: 8px;
+      text-transform: capitalize;
+    }
+
+    .feels-like {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      padding: 16px;
+      border-radius: 16px;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(12px);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .forecast-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    .forecast-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .forecast-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(12px);
+    }
+
+    .forecast-day {
+      flex: 1;
+      font-weight: 500;
+      font-size: 15px;
+    }
+
+    .forecast-icon {
+      width: 40px;
+      height: 40px;
+    }
+
+    .forecast-temps {
+      font-size: 15px;
+      font-weight: 500;
+      min-width: 72px;
+      text-align: right;
+    }
+
+    .forecast-temps .low {
+      color: var(--text-muted);
+      margin-left: 6px;
+    }
+
+    .state-panel {
+      text-align: center;
+      padding: 48px 20px;
+      border-radius: 24px;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(16px);
+    }
+
+    .state-panel h2 {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .state-panel p {
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.6;
+      margin-bottom: 16px;
+    }
+
+    .state-panel a {
+      color: inherit;
+      text-decoration: underline;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid var(--glass-border);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 16px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .hidden { display: none !important; }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 400px;
+      padding: 28px 24px;
+      border-radius: 20px;
+      background: #1e293b;
+      color: #f8fafc;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+    }
+
+    .modal h2 {
+      font-size: 20px;
+      margin-bottom: 8px;
+    }
+
+    .modal p {
+      font-size: 14px;
+      color: #94a3b8;
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+
+    .modal input {
+      width: 100%;
+      height: 44px;
+      padding: 0 14px;
+      margin-bottom: 16px;
+      border: 1px solid #475569;
+      border-radius: 10px;
+      background: #0f172a;
+      color: #f8fafc;
+      font: inherit;
+      font-size: 15px;
+      outline: none;
+    }
+
+    .modal input:focus { border-color: #38bdf8; }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+
+    .modal .btn {
+      background: #334155;
+      border-color: #475569;
+    }
+
+    .modal .btn-primary {
+      background: #0ea5e9;
+      border-color: #0ea5e9;
+    }
+
+    .error-banner {
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      border-radius: 12px;
+      background: rgba(239, 68, 68, 0.25);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      font-size: 14px;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top-bar">
+      <form class="search-form" id="searchForm">
+        <input
+          class="search-input"
+          type="search"
+          id="cityInput"
+          placeholder="도시 검색 (예: Seoul)"
+          autocomplete="off"
+          aria-label="도시 검색"
+        >
+        <button type="submit" class="btn" id="searchBtn">검색</button>
+      </form>
+      <button type="button" class="btn btn-icon" id="geoBtn" aria-label="현재 위치">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>
+          <path d="M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+        </svg>
+      </button>
+      <button type="button" class="btn btn-icon" id="settingsBtn" aria-label="API 키 설정">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+        </svg>
+      </button>
+    </div>
+
+    <div id="errorBanner" class="error-banner hidden" role="alert"></div>
+
+    <div id="loadingPanel" class="state-panel hidden">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>날씨 정보를 불러오는 중…</p>
+    </div>
+
+    <div id="welcomePanel" class="state-panel">
+      <h2>날씨 앱</h2>
+      <p>도시를 검색하거나 현재 위치 버튼을 눌러 날씨를 확인하세요.<br>처음 사용 시 API 키 설정이 필요합니다.</p>
+      <button type="button" class="btn" id="welcomeSettingsBtn">API 키 설정</button>
+    </div>
+
+    <div id="weatherContent" class="hidden">
+      <section class="current-card" aria-live="polite">
+        <h1 class="location" id="locationName">—</h1>
+        <p class="date-line" id="dateLine">—</p>
+        <img class="weather-icon" id="weatherIcon" src="" alt="" width="120" height="120">
+        <p class="temp-main"><span id="tempMain">—</span><span class="unit">°</span></p>
+        <p class="description" id="description">—</p>
+        <p class="feels-like" id="feelsLike">—</p>
+      </section>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <p class="stat-label">습도</p>
+          <p class="stat-value" id="humidity">—</p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-label">풍속</p>
+          <p class="stat-value" id="wind">—</p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-label">기압</p>
+          <p class="stat-value" id="pressure">—</p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-label">가시거리</p>
+          <p class="stat-value" id="visibility">—</p>
+        </div>
+      </div>
+
+      <h2 class="forecast-title">5일 예보</h2>
+      <div class="forecast-list" id="forecastList"></div>
+    </div>
+  </div>
+
+  <div id="settingsModal" class="modal-overlay hidden" role="dialog" aria-labelledby="modalTitle" aria-modal="true">
+    <div class="modal">
+      <h2 id="modalTitle">OpenWeather API 키</h2>
+      <p>
+        <a href="https://openweathermap.org/api" target="_blank" rel="noopener noreferrer">OpenWeather</a>에서
+        무료 API 키를 발급받아 입력하세요. 키는 이 브라우저에만 저장됩니다.
+      </p>
+      <input type="password" id="apiKeyInput" placeholder="API 키 입력" autocomplete="off">
+      <div class="modal-actions">
+        <button type="button" class="btn" id="modalCancel">취소</button>
+        <button type="button" class="btn btn-primary" id="modalSave">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'openweather_api_key';
+    const ICON_BASE = 'https://openweathermap.org/img/wn';
+
+    const $ = (id) => document.getElementById(id);
+
+    const els = {
+      searchForm: $('searchForm'),
+      cityInput: $('cityInput'),
+      searchBtn: $('searchBtn'),
+      geoBtn: $('geoBtn'),
+      settingsBtn: $('settingsBtn'),
+      welcomeSettingsBtn: $('welcomeSettingsBtn'),
+      errorBanner: $('errorBanner'),
+      loadingPanel: $('loadingPanel'),
+      welcomePanel: $('welcomePanel'),
+      weatherContent: $('weatherContent'),
+      settingsModal: $('settingsModal'),
+      apiKeyInput: $('apiKeyInput'),
+      modalCancel: $('modalCancel'),
+      modalSave: $('modalSave'),
+      locationName: $('locationName'),
+      dateLine: $('dateLine'),
+      weatherIcon: $('weatherIcon'),
+      tempMain: $('tempMain'),
+      description: $('description'),
+      feelsLike: $('feelsLike'),
+      humidity: $('humidity'),
+      wind: $('wind'),
+      pressure: $('pressure'),
+      visibility: $('visibility'),
+      forecastList: $('forecastList'),
+    };
+
+    function getApiKey() {
+      return localStorage.getItem(STORAGE_KEY) || '';
+    }
+
+    function setApiKey(key) {
+      localStorage.setItem(STORAGE_KEY, key.trim());
+    }
+
+    function showError(message) {
+      els.errorBanner.textContent = message;
+      els.errorBanner.classList.remove('hidden');
+    }
+
+    function hideError() {
+      els.errorBanner.classList.add('hidden');
+    }
+
+    function setLoading(loading) {
+      els.loadingPanel.classList.toggle('hidden', !loading);
+      els.searchBtn.disabled = loading;
+      els.geoBtn.disabled = loading;
+    }
+
+    function showWeatherUI(show) {
+      els.welcomePanel.classList.toggle('hidden', show);
+      els.weatherContent.classList.toggle('hidden', !show);
+    }
+
+    function openSettings() {
+      els.apiKeyInput.value = getApiKey();
+      els.settingsModal.classList.remove('hidden');
+      els.apiKeyInput.focus();
+    }
+
+    function closeSettings() {
+      els.settingsModal.classList.add('hidden');
+    }
+
+    function requireApiKey() {
+      if (!getApiKey()) {
+        openSettings();
+        showError('OpenWeather API 키를 먼저 설정해 주세요.');
+        return false;
+      }
+      return true;
+    }
+
+    function applyTheme(weather, isNight) {
+      const main = weather.weather[0]?.main?.toLowerCase() || '';
+      document.body.className = '';
+
+      if (isNight) {
+        document.body.classList.add('theme-night');
+        return;
+      }
+      if (main.includes('rain') || main.includes('drizzle') || main.includes('thunder')) {
+        document.body.classList.add('theme-rain');
+      } else if (main.includes('snow')) {
+        document.body.classList.add('theme-snow');
+      } else if (main.includes('cloud')) {
+        document.body.classList.add('theme-cloudy');
+      }
+    }
+
+    function formatLocalDate(unixUtc, offsetSec) {
+      const local = new Date((unixUtc + offsetSec) * 1000);
+      return new Intl.DateTimeFormat('ko-KR', {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        timeZone: 'UTC',
+      }).format(local);
+    }
+
+    async function fetchWeather(params) {
+      const apiKey = getApiKey();
+      const base = 'https://api.openweathermap.org/data/2.5';
+      const query = new URLSearchParams({
+        ...params,
+        appid: apiKey,
+        units: 'metric',
+        lang: 'kr',
+      });
+
+      const [currentRes, forecastRes] = await Promise.all([
+        fetch(`${base}/weather?${query}`),
+        fetch(`${base}/forecast?${query}`),
+      ]);
+
+      const current = await currentRes.json();
+      if (!currentRes.ok) {
+        throw new Error(current.message || '날씨 정보를 가져오지 못했습니다.');
+      }
+
+      const forecast = await forecastRes.json();
+      if (!forecastRes.ok) {
+        throw new Error(forecast.message || '예보 정보를 가져오지 못했습니다.');
+      }
+
+      return { current, forecast };
+    }
+
+    function buildDailyForecast(list) {
+      const byDay = new Map();
+
+      for (const item of list) {
+        const date = item.dt_txt.split(' ')[0];
+        if (!byDay.has(date)) {
+          byDay.set(date, {
+            date,
+            label: new Intl.DateTimeFormat('ko-KR', { weekday: 'short', month: 'short', day: 'numeric' })
+              .format(new Date(item.dt * 1000)),
+            icon: item.weather[0].icon,
+            desc: item.weather[0].description,
+            temps: [item.main.temp],
+          });
+        } else {
+          byDay.get(date).temps.push(item.main.temp);
+          const noonHour = item.dt_txt.includes('12:00:00');
+          if (noonHour) {
+            byDay.get(date).icon = item.weather[0].icon;
+            byDay.get(date).desc = item.weather[0].description;
+          }
+        }
+      }
+
+      return Array.from(byDay.values()).slice(0, 5);
+    }
+
+    function renderWeather(current, forecast) {
+      const w = current.weather[0];
+      const isNight = current.dt < current.sys.sunrise || current.dt > current.sys.sunset;
+
+      applyTheme(current, isNight);
+
+      const city = current.name;
+      const country = current.sys.country;
+      els.locationName.textContent = country ? `${city}, ${country}` : city;
+      els.dateLine.textContent = formatLocalDate(current.dt, current.timezone);
+      els.weatherIcon.src = `${ICON_BASE}/${w.icon}@4x.png`;
+      els.weatherIcon.alt = w.description;
+      els.tempMain.textContent = Math.round(current.main.temp);
+      els.description.textContent = w.description;
+      els.feelsLike.textContent = `체감 ${Math.round(current.main.feels_like)}°`;
+      els.humidity.textContent = `${current.main.humidity}%`;
+      els.wind.textContent = `${current.wind.speed} m/s`;
+      els.pressure.textContent = `${current.main.pressure} hPa`;
+      els.visibility.textContent = current.visibility
+        ? `${(current.visibility / 1000).toFixed(1)} km`
+        : '—';
+
+      const days = buildDailyForecast(forecast.list);
+      els.forecastList.innerHTML = days.map((day) => {
+        const high = Math.round(Math.max(...day.temps));
+        const low = Math.round(Math.min(...day.temps));
+        return `
+          <div class="forecast-item">
+            <span class="forecast-day">${day.label}</span>
+            <img class="forecast-icon" src="${ICON_BASE}/${day.icon}@2x.png" alt="${day.desc}" width="40" height="40">
+            <span class="forecast-temps">${high}°<span class="low">${low}°</span></span>
+          </div>
+        `;
+      }).join('');
+
+      showWeatherUI(true);
+    }
+
+    async function loadWeather(params) {
+      if (!requireApiKey()) return;
+
+      hideError();
+      setLoading(true);
+
+      try {
+        const data = await fetchWeather(params);
+        renderWeather(data.current, data.forecast);
+      } catch (err) {
+        showError(err.message);
+        showWeatherUI(false);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function searchByCity(city) {
+      const trimmed = city.trim();
+      if (!trimmed) {
+        showError('도시 이름을 입력해 주세요.');
+        return;
+      }
+      loadWeather({ q: trimmed });
+    }
+
+    function searchByCoords(lat, lon) {
+      loadWeather({ lat: String(lat), lon: String(lon) });
+    }
+
+    els.searchForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      searchByCity(els.cityInput.value);
+    });
+
+    els.geoBtn.addEventListener('click', () => {
+      if (!requireApiKey()) return;
+      if (!navigator.geolocation) {
+        showError('이 브라우저는 위치 정보를 지원하지 않습니다.');
+        return;
+      }
+
+      hideError();
+      setLoading(true);
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          searchByCoords(pos.coords.latitude, pos.coords.longitude);
+        },
+        () => {
+          setLoading(false);
+          showError('위치 권한이 거부되었거나 위치를 가져올 수 없습니다.');
+        },
+        { enableHighAccuracy: false, timeout: 10000 }
+      );
+    });
+
+    els.settingsBtn.addEventListener('click', openSettings);
+    els.welcomeSettingsBtn.addEventListener('click', openSettings);
+    els.modalCancel.addEventListener('click', closeSettings);
+    els.modalSave.addEventListener('click', () => {
+      const key = els.apiKeyInput.value.trim();
+      if (!key) {
+        showError('API 키를 입력해 주세요.');
+        return;
+      }
+      setApiKey(key);
+      closeSettings();
+      hideError();
+    });
+
+    els.settingsModal.addEventListener('click', (e) => {
+      if (e.target === els.settingsModal) closeSettings();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeSettings();
+    });
+
+    if (!getApiKey()) {
+      setTimeout(openSettings, 400);
+    } else {
+      searchByCity('Seoul');
+    }
+  </script>
+</body>
+</html>
